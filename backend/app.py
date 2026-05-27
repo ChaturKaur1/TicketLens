@@ -1,4 +1,11 @@
-from flask import Flask, jsonify, request, render_template
+from flask import Flask, request, render_template
+from flask.json.provider import DefaultJSONProvider
+
+# Override Flask's JSON provider to always use UTF-8
+class UTF8JSONProvider(DefaultJSONProvider):
+    ensure_ascii = False
+
+from flask import jsonify
 from flask_cors import CORS
 import os, json, re, threading, time, concurrent.futures
 from datetime import datetime, timezone, timedelta
@@ -17,6 +24,8 @@ app = Flask(
     template_folder="../frontend/templates",
     static_folder="../frontend/static"
 )
+app.json_provider_class = UTF8JSONProvider
+app.json = UTF8JSONProvider(app)
 CORS(app)
 
 # Force UTF-8 encoding for all JSON responses
