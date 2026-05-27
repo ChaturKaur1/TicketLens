@@ -1,5 +1,12 @@
 /* ── TicketLens — Frontend App ────────────────────────────────────────────── */
 
+// Detect base path — handles both local (:5000) and proxy (/proxy/5000/) deployments
+const API_BASE = (() => {
+  const p = window.location.pathname;
+  const m = p.match(/^(\/proxy\/\d+)/);
+  return m ? m[1] : '';
+})();
+
 let selectedCadence = 'weekly';
 let currentReport   = null;
 
@@ -87,7 +94,7 @@ function onAccountSearch(val) {
 
 async function fetchAccounts(q) {
   try {
-    const res  = await fetch(`/api/search-accounts?q=${encodeURIComponent(q)}`);
+    const res  = await fetch(`${API_BASE}/api/search-accounts?q=${encodeURIComponent(q)}`);
     const data = await res.json();
     if (data.token_expired) { hideDropdown(); showError('⚠️ Glean token expired. Run: python get_token.py'); return; }
     if (!data.success) { showDropdownEmpty(`Error: ${data.error}`); return; }
@@ -217,7 +224,7 @@ async function generateReport() {
   animateLoaderSteps();
 
   try {
-    const res = await fetch('/api/generate-report', {
+    const res = await fetch(`${API_BASE}/api/generate-report`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -386,7 +393,7 @@ async function clearAccountCache(account) {
   btn.textContent = 'Clearing…';
   btn.disabled = true;
   try {
-    const res  = await fetch('/api/clear-cache', {
+    const res  = await fetch(`${API_BASE}/api/clear-cache`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({account})
     });
@@ -564,7 +571,7 @@ async function openTicketModal() {
 
   // Step 2: Fetch full AI-enriched ticket details
   try {
-    const res  = await fetch('/api/ticket-details', {
+    const res  = await fetch(`${API_BASE}/api/ticket-details`, {
       method: 'POST', headers: {'Content-Type':'application/json'},
       body: JSON.stringify({
         account_name: account,

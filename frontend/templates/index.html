@@ -4,7 +4,7 @@
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
   <title>TicketLens — by Redis</title>
-  <link rel="stylesheet" href="/static/css/style.css"/>
+  <link rel="stylesheet" href="{{ static_prefix }}/static/css/style.css"/>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
 </head>
 <body>
@@ -12,7 +12,7 @@
 <header class="app-header">
   <div class="header-inner">
     <div class="brand">
-      <img src="/static/redis-icon.png" alt="Redis" style="height:32px;width:32px;border-radius:6px;object-fit:cover"/>
+      <img src="{{ static_prefix }}/static/redis-icon.png" alt="Redis" style="height:32px;width:32px;border-radius:6px;object-fit:cover"/>
       <div class="brand-divider"></div>
       <div class="tl-brand">
         <div class="brand-icon">
@@ -190,6 +190,6 @@
   </div>
 </div>
 
-<script src="/static/js/app.js"></script>
+<script src="{{ static_prefix }}/static/js/app.js"></script>
 </body>
 </html>

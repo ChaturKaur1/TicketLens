@@ -19,6 +19,21 @@ app = Flask(
 )
 CORS(app)
 
+# ── Proxy path fix ────────────────────────────────────────────────────────────
+# When deployed behind the PS Portal proxy at /proxy/5000/,
+# Flask needs to know the URL prefix to serve static files correctly.
+# Set PROXY_PREFIX env var to "/proxy/5000" when running on lab, leave empty locally.
+proxy_prefix = os.getenv("PROXY_PREFIX", "")
+if proxy_prefix:
+    from werkzeug.middleware.dispatcher import DispatcherMiddleware
+    from werkzeug.wrappers import Response
+    app.config["APPLICATION_ROOT"] = proxy_prefix
+    app.config["PREFERRED_URL_SCHEME"] = "https"
+    # Patch static URL generation
+    app.jinja_env.globals["static_prefix"] = proxy_prefix
+else:
+    app.jinja_env.globals["static_prefix"] = ""
+
 # ── Config ────────────────────────────────────────────────────────────────────
 GLEAN_BASE_URL   = os.getenv("GLEAN_BASE_URL", "https://redis-be.glean.com")
 GLEAN_SEARCH_URL = f"{GLEAN_BASE_URL}/rest/api/v1/search"
