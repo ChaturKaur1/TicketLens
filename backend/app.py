@@ -19,6 +19,9 @@ app = Flask(
 )
 CORS(app)
 
+# Force UTF-8 encoding for all JSON responses
+app.config['JSON_AS_ASCII'] = False
+
 # ── Proxy path fix ────────────────────────────────────────────────────────────
 # When deployed behind the PS Portal proxy at /proxy/5000/,
 # Flask needs to know the URL prefix to serve static files correctly.
