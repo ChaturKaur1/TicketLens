@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>TicketLens — by Redis</title>
+  <link rel="stylesheet" href="/static/css/style.css"/>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+
+<header class="app-header">
+  <div class="header-inner">
+    <div class="brand">
+      <img src="/static/redis-icon.png" alt="Redis" style="height:32px;width:32px;border-radius:6px;object-fit:cover"/>
+      <div class="brand-divider"></div>
+      <div class="tl-brand">
+        <div class="brand-icon">
+          <svg width="16" height="16" viewBox="0 0 20 20" fill="none">
+            <circle cx="8" cy="8" r="5.5" stroke="#60A5FA" stroke-width="1.8"/>
+            <line x1="12.5" y1="12.5" x2="17.5" y2="17.5" stroke="#60A5FA" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="8" cy="8" r="2" fill="#60A5FA" opacity=".4"/>
+          </svg>
+        </div>
+        <span class="brand-name">TicketLens</span>
+      </div>
+    </div>
+    <div class="header-meta">Turn tickets into insights</div>
+  </div>
+</header>
+
+<main class="app-main">
+
+  <section class="controls-panel">
+    <div class="controls-row1">
+      <div style="position:relative">
+        <label class="control-label">Account</label>
+        <div class="search-input-wrap">
+          <svg class="search-icon" width="14" height="14" viewBox="0 0 16 16" fill="none">
+            <circle cx="7" cy="7" r="5" stroke="currentColor" stroke-width="1.5"/>
+            <line x1="11" y1="11" x2="14.5" y2="14.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          <input type="text" id="accountSearch" class="control-input search-input"
+            placeholder="Search account name…" autocomplete="off"
+            oninput="onAccountSearch(this.value)"
+            onkeydown="onAccountKeydown(event)"/>
+          <span class="search-clear" id="searchClear" onclick="clearAccountSearch()" style="display:none">✕</span>
+        </div>
+        <div class="search-dropdown" id="searchDropdown" style="display:none"></div>
+        <input type="hidden" id="selectedAccount" value=""/>
+      </div>
+      <div>
+        <label class="control-label">Your name</label>
+        <input type="text" id="reporterName" class="control-input" placeholder="e.g. Alex Chen"/>
+      </div>
+      <div class="gen-wrap">
+        <button class="generate-btn" id="generateBtn" onclick="generateReport()">
+          <span class="btn-text">Generate Report</span>
+          <svg width="15" height="15" viewBox="0 0 16 16" fill="none">
+            <path d="M3 8h10M9 4l4 4-4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+    <div class="controls-row2">
+      <div>
+        <label class="control-label">Cadence</label>
+        <div class="cadence-toggle">
+          <button class="cadence-btn active" data-value="weekly">Weekly</button>
+          <button class="cadence-btn" data-value="monthly">Monthly</button>
+          <button class="cadence-btn" data-value="custom">Custom</button>
+        </div>
+      </div>
+      <div id="dateRangeWrap" style="opacity:.35;pointer-events:none;transition:opacity .2s">
+        <label class="control-label">Date range</label>
+        <div class="date-range">
+          <input type="date" id="dateFrom" class="control-input"/>
+          <span class="date-sep">→</span>
+          <input type="date" id="dateTo" class="control-input"/>
+        </div>
+      </div>
+      <div style="display:flex;align-items:flex-end">
+        <p style="font-family:var(--font-mono);font-size:10px;color:var(--slate-500);line-height:1.6;padding-bottom:10px">
+          Select <span style="color:var(--blue-400)">Custom</span> to<br>pick a date range
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <div class="loading-state" id="loadingState">
+    <div class="loader-ring"></div>
+    <div class="loader-steps">
+      <span class="loader-step active">Fetching tickets from Zendesk</span>
+      <span class="loader-step">Computing volume &amp; aging stats</span>
+      <span class="loader-step">Clustering issue themes with Claude AI</span>
+      <span class="loader-step">Generating resolution summary</span>
+    </div>
+  </div>
+
+  <div class="error-state" id="errorState" style="display:none">
+    <div class="error-icon">!</div>
+    <div class="error-msg" id="errorMsg">Something went wrong.</div>
+    <button class="new-report-btn" onclick="resetUI()">Try again</button>
+  </div>
+
+  <div class="empty-state" id="emptyState" style="display:none">
+    <p style="color:var(--slate-400);font-size:13px">No tickets found for this account in the selected period.</p>
+  </div>
+
+  <section class="report-output" id="reportOutput">
+
+    <div class="report-header">
+      <div>
+        <div class="report-account" id="rAccount">—</div>
+        <div class="report-meta-row">
+          <span id="rPeriod">—</span>
+          <span class="dot-sep">·</span>
+          <span id="rGenerated">—</span>
+          <span class="dot-sep">·</span>
+          <span id="rReporter">—</span>
+        </div>
+      </div>
+      <div class="report-header-right">
+        <button class="export-btn" onclick="exportPDF()">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
+            <path d="M7 1v8M4 6l3 3 3-3M2 11h10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Export PDF
+        </button>
+        <button class="new-report-btn" onclick="resetUI()">New Report</button>
+      </div>
+    </div>
+
+    <div class="report-section">
+      <div class="section-label"><span class="section-num">01</span><span class="section-title">Ticket Volume &amp; Aging</span></div>
+      <div class="stats-grid" id="statsGrid"></div>
+      <div class="two-charts">
+        <div class="chart-wrap">
+          <div class="chart-title">By status</div>
+          <div class="chart-canvas-wrap"><canvas id="statusChart"></canvas></div>
+          <div class="chart-legend" id="statusLegend"></div>
+        </div>
+        <div class="chart-wrap">
+          <div class="chart-title">By priority</div>
+          <div class="chart-canvas-wrap"><canvas id="priorityChart"></canvas></div>
+          <div class="chart-legend" id="priorityLegend"></div>
+        </div>
+      </div>
+      <div class="aging-row" id="agingRow"></div>
+      <div class="prio-row" id="prioRow"></div>
+    </div>
+
+
+
+    <div class="report-section">
+      <div class="section-label"><span class="section-num">02</span><span class="section-title">Top Issue Themes</span></div>
+      <div class="bar-wrap"><canvas id="themesChart" style="max-height:280px"></canvas></div>
+    </div>
+
+    <div class="report-section">
+      <div class="section-label"><span class="section-num">03</span><span class="section-title">Ticket Detail View</span></div>
+      <p style="font-size:13px;color:var(--slate-400);line-height:1.6">Drill into individual ticket data including AI-enriched fields like severity, environment, issue category and per-ticket summaries.</p>
+      <button class="ticket-view-btn" id="ticketViewBtn" onclick="openTicketModal()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M2 4h12M2 8h12M2 12h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        View all tickets
+      </button>
+    </div>
+
+  </section>
+</main>
+
+<div class="ticket-modal-overlay" id="ticketModalOverlay" onclick="closeTicketModalOutside(event)" style="display:none">
+  <div class="ticket-modal" id="ticketModal">
+    <div class="ticket-modal-hdr">
+      <div>
+        <div class="ticket-modal-title" id="modalTitle">All Tickets</div>
+        <div class="ticket-modal-meta" id="modalMeta">—</div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="excel-btn" id="excelBtn" onclick="downloadExcel(currentTickets, document.getElementById('rAccount').textContent)">
+          <svg width="13" height="13" viewBox="0 0 14 14" fill="none"><path d="M2 2h6l3 3v7H2V2z" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 2v3h3M4.5 6.5l3 3M7.5 6.5l-3 3" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+          Download Excel
+        </button>
+        <button class="ticket-modal-close" onclick="closeTicketModal()">✕</button>
+      </div>
+    </div>
+    <div class="table-wrap" id="tableWrap">
+      <div class="table-loading"><div class="mini-ring"></div> Loading ticket data…</div>
+    </div>
+  </div>
+</div>
+
+<script src="/static/js/app.js"></script>
+</body>
+</html>

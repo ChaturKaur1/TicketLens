@@ -1,0 +1,22 @@
+# Environment — never commit secrets
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+
+# Node
+node_modules/
+
+# Mac
+.DS_Store
+
+# Logs
+*.log
+nohup.out
+
+# Test/debug scripts (optional — remove if you want to keep these)
+test_*.py
