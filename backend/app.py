@@ -26,6 +26,7 @@ app = Flask(
 )
 app.json_provider_class = UTF8JSONProvider
 app.json = UTF8JSONProvider(app)
+# UTF-8 handled by custom jsonify above
 CORS(app)
 
 # Force UTF-8 encoding for all JSON responses
