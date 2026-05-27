@@ -1,11 +1,4 @@
-from flask import Flask, request, render_template
-from flask.json.provider import DefaultJSONProvider
-
-# Override Flask's JSON provider to always use UTF-8
-class UTF8JSONProvider(DefaultJSONProvider):
-    ensure_ascii = False
-
-from flask import jsonify
+from flask import Flask, request, render_template, Response
 from flask_cors import CORS
 import os, json, re, threading, time, concurrent.futures
 from datetime import datetime, timezone, timedelta
@@ -24,13 +17,18 @@ app = Flask(
     template_folder="../frontend/templates",
     static_folder="../frontend/static"
 )
-app.json_provider_class = UTF8JSONProvider
-app.json = UTF8JSONProvider(app)
-# UTF-8 handled by custom jsonify above
 CORS(app)
 
-# Force UTF-8 encoding for all JSON responses
-app.config['JSON_AS_ASCII'] = False
+def utf8_json(data, status=200):
+    """Return a UTF-8 encoded JSON response — handles em dashes and special chars."""
+    return Response(
+        json.dumps(data, ensure_ascii=False),
+        status=status,
+        mimetype='application/json; charset=utf-8'
+    )
+
+# Keep jsonify for simple cases, use utf8_json where account names appear
+from flask import jsonify
 
 # ── Proxy path fix ────────────────────────────────────────────────────────────
 # When deployed behind the PS Portal proxy at /proxy/5000/,
@@ -572,9 +570,10 @@ def get_accounts():
             account = r.get("document",{}).get("metadata",{}).get("container","").strip()
             if account and account not in seen and len(account) > 1:
                 seen.add(account)
-                orgs.append({"id": account, "name": account})
+                clean = account.replace("\u2014", "-").replace("\u2013", "-")
+                orgs.append({"id": clean, "name": clean})
         orgs.sort(key=lambda x: x["name"])
-        return jsonify({"success": True, "organizations": orgs})
+        return utf8_json({"success": True, "organizations": orgs})
     except TokenExpiredError as e:
         return jsonify({"success": False, "error": str(e), "token_expired": True}), 401
     except Exception as e:
@@ -586,7 +585,7 @@ def search_accounts():
     if err: return jsonify(err), 401
     q = request.args.get("q","").strip()
     if not q or len(q) < 2:
-        return jsonify({"success": True, "accounts": []})
+        return utf8_json({"success": True, "accounts": []})
     try:
         results = glean_search_single(f'"{q}"', page_size=50)
         if not results:
@@ -596,9 +595,10 @@ def search_accounts():
             account = r.get("document",{}).get("metadata",{}).get("container","").strip()
             if account and account not in seen and len(account) > 1 and q.lower() in account.lower():
                 seen.add(account)
-                accounts.append({"id": account, "name": account})
+                clean = account.replace("\u2014", "-").replace("\u2013", "-")
+                accounts.append({"id": clean, "name": clean})
         accounts.sort(key=lambda x: (not x["name"].lower().startswith(q.lower()), x["name"]))
-        return jsonify({"success": True, "accounts": accounts[:15]})
+        return utf8_json({"success": True, "accounts": accounts[:15]})
     except TokenExpiredError as e:
         return jsonify({"success": False, "error": str(e), "token_expired": True}), 401
     except Exception as e:
@@ -782,6 +782,15 @@ def cache_status():
         })
     except Exception as e:
         return jsonify({"connected": False, "reason": str(e)})
+
+
+@app.route("/api/debug-encoding", methods=["GET"])
+def debug_encoding():
+    import json, sys
+    from flask import Response
+    test_data = {"test": "Ruby Labs — Vadym", "python": sys.version, "utf8_json_exists": "utf8_json" in dir()}
+    # Try raw Response
+    return Response(json.dumps(test_data, ensure_ascii=False), mimetype="application/json; charset=utf-8")
 
 @app.route("/api/health", methods=["GET"])
 def health():
