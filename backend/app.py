@@ -570,8 +570,7 @@ def get_accounts():
             account = r.get("document",{}).get("metadata",{}).get("container","").strip()
             if account and account not in seen and len(account) > 1:
                 seen.add(account)
-                clean = account.replace("\u2014", "-").replace("\u2013", "-")
-                orgs.append({"id": clean, "name": clean})
+                orgs.append({"id": account, "name": account})
         orgs.sort(key=lambda x: x["name"])
         return utf8_json({"success": True, "organizations": orgs})
     except TokenExpiredError as e:
@@ -595,8 +594,7 @@ def search_accounts():
             account = r.get("document",{}).get("metadata",{}).get("container","").strip()
             if account and account not in seen and len(account) > 1 and q.lower() in account.lower():
                 seen.add(account)
-                clean = account.replace("\u2014", "-").replace("\u2013", "-")
-                accounts.append({"id": clean, "name": clean})
+                accounts.append({"id": account, "name": account})
         accounts.sort(key=lambda x: (not x["name"].lower().startswith(q.lower()), x["name"]))
         return utf8_json({"success": True, "accounts": accounts[:15]})
     except TokenExpiredError as e:
@@ -783,15 +781,6 @@ def cache_status():
     except Exception as e:
         return jsonify({"connected": False, "reason": str(e)})
 
-
-@app.route("/api/debug-encoding", methods=["GET"])
-def debug_encoding():
-    import json, sys
-    from flask import Response
-    test_data = {"test": "Ruby Labs — Vadym", "python": sys.version, "utf8_json_exists": "utf8_json" in dir()}
-    # Try raw Response
-    return Response(json.dumps(test_data, ensure_ascii=False), mimetype="application/json; charset=utf-8")
-
 @app.route("/api/health", methods=["GET"])
 def health():
     has_token   = bool(os.getenv("GLEAN_API_TOKEN"))
@@ -812,4 +801,5 @@ if __name__ == "__main__":
         print("\n⚠️  No refresh token — auto-refresh disabled. Re-run: python get_token.py\n")
     else:
         print("\n✅ Glean tokens loaded. Auto-refresh enabled (every 50 min).\n")
-    app.run(host="0.0.0.0", port=5000, debug=False)
+    port = int(os.getenv("PORT", 5100))
+    app.run(host="0.0.0.0", port=port, debug=False)
