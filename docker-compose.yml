@@ -1,5 +1,5 @@
 version: "3.8"
-
+ 
 services:
   ticketlens:
     build:
@@ -7,16 +7,11 @@ services:
       dockerfile: Dockerfile
     ports:
       - "5100:5100"
+    env_file:
+      - .env
     environment:
       - PORT=5100
-      - PROXY_PREFIX=/proxy/5100
+      - PROXY_PREFIX=
       - GLEAN_BASE_URL=${GLEAN_BASE_URL:-https://redis-be.glean.com}
-      - GLEAN_API_TOKEN=${GLEAN_API_TOKEN}
-      - GLEAN_REFRESH_TOKEN=${GLEAN_REFRESH_TOKEN}
-      - GLEAN_CLIENT_ID=${GLEAN_CLIENT_ID}
-      - GLEAN_TOKEN_ENDPOINT=${GLEAN_TOKEN_ENDPOINT}
-      - REDIS_URL=${REDIS_URL:-}
-      - REDIS_CACHE_TTL=${REDIS_CACHE_TTL:-86400}
     restart: unless-stopped
-    volumes:
-      - ./.env:/app/.env
+ 
